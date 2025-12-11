@@ -6,66 +6,77 @@ import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Locale;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 public class Main {
 
-    public static String cleanText(String url) throws IOException {
-        String content = new String(Files.readAllBytes(Paths.get(url)));
+    private static final int TOP_WORDS_COUNT = 30;
+
+    public static String cleanText(String filePath) throws IOException {
+        String content = new String(Files.readAllBytes(Paths.get(filePath)));
         content = content.replaceAll("[^A-Za-z ]"," ").toLowerCase(Locale.ROOT);
         return content;
     }
 
-    public static void main(String[] args) throws IOException {
+    public static String[] getWords(String content) {
+        return content.split(" +");
+    }
 
-        LocalDateTime start = LocalDateTime.now();
-       // Path path = Paths.get()
-        String content = new String(Files.readAllBytes(Paths.get("src/edu/pro/txt/harry.txt")));
-
-        content = content.replaceAll("[^A-Za-z ]"," ").toLowerCase(Locale.ROOT);
-
-        String[] words = content.split(" +"); // 400 000
-
-        Arrays.sort(words);
-
-        String distinctString = " ";
-
-        for (int i = 0; i < words.length ; i++) {
-            if (!distinctString.contains(words[i])){
-                distinctString+= words[i] + " ";
+    public static Map<String, Integer> countFrequencies(String[] words) {
+        Map<String, Integer> frequencies = new HashMap<>();
+        for (String word : words) {
+            if (!word.isEmpty()) {
+                frequencies.put(word, frequencies.getOrDefault(word, 0) + 1);
             }
         }
+        return frequencies;
+    }
 
-        String[] distincts = distinctString.split(" ");
-        int[] freq = new int[distincts.length];
-
-        for (int i = 0; i < distincts.length ; i++) {
-            int count = 0;
-            for (int j = 0; j < words.length ; j++) {
-                if (distincts[i].equals(words[j])) {
-                    count++;
-                }
-            }
-            freq[i] = count;
+    public static String[] getDistinctsWithFrequencies(Map<String, Integer> frequencies) {
+        String[] distincts = new String[frequencies.size()];
+        int i = 0;
+        for (Map.Entry<String, Integer> entry : frequencies.entrySet()) {
+            distincts[i] = entry.getKey() + " " + entry.getValue();
+            i++;
         }
+        return distincts;
+    }
 
-        for (int i = 0; i < distincts.length ; i++) { // 5 000
-            distincts[i] += " " + freq[i];
-        }
-
+    public static void printTopWords(String[] distincts, int count) {
         Arrays.sort(distincts, Comparator.comparing(str
                 -> Integer.valueOf(str.replaceAll("[^0-9]", ""))));
 
-        for (int i = 0; i < 30; i++) {
+        int limit = Math.min(count, distincts.length);
+        for (int i = 0; i < limit; i++) {
             System.out.println(distincts[distincts.length - 1 - i]);
         }
+    }
+
+    public static void main(String[] args) {
+        LocalDateTime start = LocalDateTime.now();
+
+        try {
+            String content = cleanText("src/edu/pro/txt/harry.txt");
+
+            String[] words = getWords(content);
+
+            Map<String, Integer> frequencies = countFrequencies(words);
+
+            String[] distincts = getDistinctsWithFrequencies(frequencies);
+
+            printTopWords(distincts, TOP_WORDS_COUNT);
+
+        } catch (IOException e) {
+            System.err.println("Помилка читання файлу: " + e.getMessage());
+            return;
+        }
+
         LocalDateTime finish = LocalDateTime.now();
 
         System.out.println("------");
         System.out.println(ChronoUnit.MILLIS.between(start, finish));
-
     }
 }
