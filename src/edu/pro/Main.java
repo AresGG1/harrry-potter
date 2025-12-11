@@ -1,10 +1,9 @@
 package edu.pro;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
@@ -22,7 +21,7 @@ public class Main {
     public static Map<String, Integer> countFrequencies(String filePath) throws IOException {
         Map<String, Integer> frequencies = new HashMap<>(INITIAL_MAP_CAPACITY);
 
-        Files.lines(Paths.get(filePath))
+        Files.lines(Paths.get(filePath), StandardCharsets.ISO_8859_1)
                 .map(line -> NON_LETTERS.matcher(line).replaceAll(" "))
                 .map(line -> line.toLowerCase(Locale.ROOT))
                 .flatMap(line -> SPACES.splitAsStream(line))
@@ -65,7 +64,10 @@ public class Main {
     }
 
     public static void main(String[] args) {
-        LocalDateTime start = LocalDateTime.now();
+        System.out.println("=== FEATURE BRANCH (після оптимізації) ===");
+        System.out.println();
+
+        long startTime = System.nanoTime();
 
         try {
             Map<String, Integer> frequencies = countFrequencies("src/edu/pro/txt/harry.txt");
@@ -79,9 +81,12 @@ public class Main {
             return;
         }
 
-        LocalDateTime finish = LocalDateTime.now();
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
 
-        System.out.println("------");
-        System.out.println(ChronoUnit.MILLIS.between(start, finish));
+        System.out.println();
+        System.out.println("-------------------------------");
+        System.out.println("Час виконання: " + durationMs + " мс");
+        System.out.println("-------------------------------");
     }
 }
