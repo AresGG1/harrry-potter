@@ -5,53 +5,62 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.regex.Pattern;
 
 public class Main {
 
     private static final int TOP_WORDS_COUNT = 30;
+    private static final int INITIAL_MAP_CAPACITY = 10000;
+    private static final Pattern NON_LETTERS = Pattern.compile("[^A-Za-z ]+");
+    private static final Pattern SPACES = Pattern.compile(" +");
 
-    public static String cleanText(String filePath) throws IOException {
-        String content = new String(Files.readAllBytes(Paths.get(filePath)));
-        content = content.replaceAll("[^A-Za-z ]"," ").toLowerCase(Locale.ROOT);
-        return content;
-    }
+    public static Map<String, Integer> countFrequencies(String filePath) throws IOException {
+        Map<String, Integer> frequencies = new HashMap<>(INITIAL_MAP_CAPACITY);
 
-    public static String[] getWords(String content) {
-        return content.split(" +");
-    }
+        Files.lines(Paths.get(filePath))
+                .map(line -> NON_LETTERS.matcher(line).replaceAll(" "))
+                .map(line -> line.toLowerCase(Locale.ROOT))
+                .flatMap(line -> SPACES.splitAsStream(line))
+                .filter(word -> !word.isEmpty())
+                .forEach(word -> frequencies.merge(word, 1, Integer::sum));
 
-    public static Map<String, Integer> countFrequencies(String[] words) {
-        Map<String, Integer> frequencies = new HashMap<>();
-        for (String word : words) {
-            if (!word.isEmpty()) {
-                frequencies.put(word, frequencies.getOrDefault(word, 0) + 1);
-            }
-        }
         return frequencies;
     }
 
-    public static String[] getDistinctsWithFrequencies(Map<String, Integer> frequencies) {
-        String[] distincts = new String[frequencies.size()];
-        int i = 0;
+    public static void printTopWords(Map<String, Integer> frequencies, int count) {
+        PriorityQueue<Map.Entry<String, Integer>> minHeap = new PriorityQueue<>(
+                count + 1,
+                Comparator.comparingInt(Map.Entry::getValue)
+        );
+
         for (Map.Entry<String, Integer> entry : frequencies.entrySet()) {
-            distincts[i] = entry.getKey() + " " + entry.getValue();
-            i++;
+            minHeap.offer(entry);
+            if (minHeap.size() > count) {
+                minHeap.poll();
+            }
         }
-        return distincts;
-    }
 
-    public static void printTopWords(String[] distincts, int count) {
-        Arrays.sort(distincts, Comparator.comparing(str
-                -> Integer.valueOf(str.replaceAll("[^0-9]", ""))));
+        Map.Entry<String, Integer>[] topEntries = minHeap.toArray(new Map.Entry[0]);
 
-        int limit = Math.min(count, distincts.length);
-        for (int i = 0; i < limit; i++) {
-            System.out.println(distincts[distincts.length - 1 - i]);
+        for (int i = topEntries.length - 1; i >= 0; i--) {
+            int minIndex = i;
+            for (int j = 0; j < i; j++) {
+                if (topEntries[j].getValue() < topEntries[minIndex].getValue()) {
+                    minIndex = j;
+                }
+            }
+            Map.Entry<String, Integer> temp = topEntries[i];
+            topEntries[i] = topEntries[minIndex];
+            topEntries[minIndex] = temp;
+        }
+
+        for (Map.Entry<String, Integer> entry : topEntries) {
+            System.out.printf("%s %d%n", entry.getKey(), entry.getValue());
         }
     }
 
@@ -59,15 +68,11 @@ public class Main {
         LocalDateTime start = LocalDateTime.now();
 
         try {
-            String content = cleanText("src/edu/pro/txt/harry.txt");
+            Map<String, Integer> frequencies = countFrequencies("src/edu/pro/txt/harry.txt");
 
-            String[] words = getWords(content);
+            printTopWords(frequencies, TOP_WORDS_COUNT);
 
-            Map<String, Integer> frequencies = countFrequencies(words);
-
-            String[] distincts = getDistinctsWithFrequencies(frequencies);
-
-            printTopWords(distincts, TOP_WORDS_COUNT);
+            frequencies = null;
 
         } catch (IOException e) {
             System.err.println("Помилка читання файлу: " + e.getMessage());
