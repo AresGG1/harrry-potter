@@ -3,8 +3,6 @@ package edu.pro;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -56,7 +54,10 @@ public class Main {
     }
 
     public static void main(String[] args) {
-        LocalDateTime start = LocalDateTime.now();
+        System.out.println("=== MASTER BRANCH (до оптимізації) ===");
+        System.out.println();
+
+        long startTime = System.nanoTime();
 
         try {
             String content = cleanText("src/edu/pro/txt/harry.txt");
@@ -74,9 +75,12 @@ public class Main {
             return;
         }
 
-        LocalDateTime finish = LocalDateTime.now();
+        long endTime = System.nanoTime();
+        long durationMs = (endTime - startTime) / 1_000_000;
 
-        System.out.println("------");
-        System.out.println(ChronoUnit.MILLIS.between(start, finish));
+        System.out.println();
+        System.out.println("-------------------------------");
+        System.out.println("Час виконання: " + durationMs + " мс");
+        System.out.println("-------------------------------");
     }
 }
