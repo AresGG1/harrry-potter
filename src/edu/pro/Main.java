@@ -1,12 +1,14 @@
 package edu.pro;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.regex.Pattern;
@@ -15,23 +17,22 @@ public class Main {
 
     private static final int TOP_WORDS_COUNT = 30;
     private static final int INITIAL_MAP_CAPACITY = 10000;
-    private static final Pattern NON_LETTERS = Pattern.compile("[^A-Za-z ]+");
+    private static final Pattern NON_LETTERS = Pattern.compile("[^a-z ]+");
     private static final Pattern SPACES = Pattern.compile(" +");
 
     public static Map<String, Integer> countFrequencies(String filePath) throws IOException {
         Map<String, Integer> frequencies = new HashMap<>(INITIAL_MAP_CAPACITY);
 
         Files.lines(Paths.get(filePath), StandardCharsets.ISO_8859_1)
-                .map(line -> NON_LETTERS.matcher(line).replaceAll(" "))
-                .map(line -> line.toLowerCase(Locale.ROOT))
-                .flatMap(line -> SPACES.splitAsStream(line))
+                .map(line -> NON_LETTERS.matcher(line.toLowerCase()).replaceAll(" "))
+                .flatMap(SPACES::splitAsStream)
                 .filter(word -> !word.isEmpty())
                 .forEach(word -> frequencies.merge(word, 1, Integer::sum));
 
         return frequencies;
     }
 
-    public static void printTopWords(Map<String, Integer> frequencies, int count) {
+    public static void printTopWords(Map<String, Integer> frequencies, int count, PrintStream out) {
         PriorityQueue<Map.Entry<String, Integer>> minHeap = new PriorityQueue<>(
                 count + 1,
                 Comparator.comparingInt(Map.Entry::getValue)
@@ -45,34 +46,27 @@ public class Main {
         }
 
         Map.Entry<String, Integer>[] topEntries = minHeap.toArray(new Map.Entry[0]);
+        Arrays.sort(topEntries, (a, b) -> b.getValue() - a.getValue());
 
-        for (int i = topEntries.length - 1; i >= 0; i--) {
-            int minIndex = i;
-            for (int j = 0; j < i; j++) {
-                if (topEntries[j].getValue() < topEntries[minIndex].getValue()) {
-                    minIndex = j;
-                }
-            }
-            Map.Entry<String, Integer> temp = topEntries[i];
-            topEntries[i] = topEntries[minIndex];
-            topEntries[minIndex] = temp;
-        }
-
+        StringBuilder sb = new StringBuilder(512);
         for (Map.Entry<String, Integer> entry : topEntries) {
-            System.out.printf("%s %d%n", entry.getKey(), entry.getValue());
+            sb.append(entry.getKey()).append(' ').append(entry.getValue()).append('\n');
         }
+        out.print(sb);
     }
 
     public static void main(String[] args) {
-        System.out.println("=== FEATURE BRANCH (після оптимізації) ===");
-        System.out.println();
+        PrintStream out = new PrintStream(new BufferedOutputStream(System.out, 8192), true);
+
+        out.println("=== FEATURE BRANCH (після оптимізації) ===");
+        out.println();
 
         long startTime = System.nanoTime();
 
         try {
             Map<String, Integer> frequencies = countFrequencies("src/edu/pro/txt/harry.txt");
 
-            printTopWords(frequencies, TOP_WORDS_COUNT);
+            printTopWords(frequencies, TOP_WORDS_COUNT, out);
 
             frequencies = null;
 
@@ -84,9 +78,10 @@ public class Main {
         long endTime = System.nanoTime();
         long durationMs = (endTime - startTime) / 1_000_000;
 
-        System.out.println();
-        System.out.println("-------------------------------");
-        System.out.println("Час виконання: " + durationMs + " мс");
-        System.out.println("-------------------------------");
+        out.println();
+        out.println("-------------------------------");
+        out.println("Час виконання: " + durationMs + " мс");
+        out.println("-------------------------------");
+        out.flush();
     }
 }

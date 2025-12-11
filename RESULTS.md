@@ -4,3 +4,4 @@
 |-------|---------------|
 | master (до оптимізації) | 179 мс |
 | feature/memory-optimization (після оптимізації) | 74 мс |
+| feature/time-optimization (після оптимізації) | 67 мс |
